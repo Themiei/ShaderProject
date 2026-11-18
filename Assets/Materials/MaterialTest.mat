@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: MaterialTest
-  m_Shader: {fileID: 4800000, guid: e8f46cce74004274d8b31fff659434a2, type: 3}
+  m_Shader: {fileID: 4800000, guid: 2deb6fe9f0177104fbd29ebc8eb5874d, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -84,7 +84,8 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
-    m_Ints: []
+    m_Ints:
+    - _lightType: 0
     m_Floats:
     - _AddPrecomputedVelocity: 0
     - _AlphaClip: 0
@@ -123,6 +124,11 @@ Material:
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1
     - _alphaCutoff: 0.378
+    - _lightIntensity: 9.94
+    - _smoothness: 1
+    - _specularStrength: 0.5
+    - _spotLightCutOff: 0
+    - _spotLightInnerCutOff: 0
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _Color: {r: 1, g: 1, b: 1, a: 1}
@@ -130,6 +136,10 @@ Material:
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _LightColor: {r: 1, g: 1, b: 1, a: 1}
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
+    - _attenuation: {r: 0, g: 0, b: 0, a: 0}
+    - _lightColor: {r: 1, g: 1, b: 1, a: 0}
+    - _lightDirection: {r: 0.3538218, g: -0.89824903, b: 0.26068908, a: 0}
+    - _lightPosition: {r: 0.44, g: 2.73, b: -0.66, a: 0}
     - _tint: {r: 0.85643196, g: 0.25910285, b: 0.90943396, a: 0.9137255}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

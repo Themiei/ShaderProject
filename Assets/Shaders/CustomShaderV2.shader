@@ -1,6 +1,6 @@
 
 
-Shader "Custom/CustomShader"
+Shader "Custom/CustomShaderV2"
 {
 
 	Properties
@@ -10,7 +10,17 @@ Shader "Custom/CustomShader"
 		_tint("Tint", Color) = (1,1,1,1)
 		_mainTex("Texture", 2D) = "white" {}
 		_alphaCutoff("Alpha Cutoff", Range(0,1)) = 0.5
+
+		_lightPosition("Light Position", Vector) = (0, 0, 0)
+		_lightDirection("Light Direction", Vector) = (0, 0, 0)
+		_lightColor("Light Color", Color) = (1, 1, 1, 1)
+		_smoothness("Smoothness", Range(0, 1)) = 0.5
 		_specularStrength("Specular Strength", Range(0, 1)) = 0.5
+		_lightType("Light Type", Integer) = 0
+		_lightIntensity("Light Intensity", float) = 1
+		_attenuation("_attenuation", Vector) = (1.0, 0.09, 0.032)
+		_spotLightCutOff("Spot Light Cut Off", Range(0, 360)) = 20.0
+		_spotLightInnerCutOff("Spot Light Inner Cut Off", Range(0, 360)) = 25.0
 
 	}
 	SubShader
@@ -32,15 +42,22 @@ Shader "Custom/CustomShader"
 			
 			uniform float _alphaCutoff;
 			uniform float4 _mainTex_ST;
-			uniform float _specularStrength;
-			float4 _tint;
-			
-			CBUFFER_END
+			uniform float4 _tint;
 
 			uniform float3 _lightPosition;
 			uniform float3 _lightDirection;
 			uniform float4 _lightColor;
 			uniform float _smoothness;
+			uniform float _specularStrength;
+			uniform int _lightType;
+			uniform float _lightIntensity;
+			uniform float3 _attenuation;
+			uniform float _spotLightCutOff;
+			uniform float _spotLightInnerCutOff;
+			
+			CBUFFER_END
+
+
 
 			TEXTURE2D(_mainTex);
 			SAMPLER(sampler_mainTex);
@@ -83,7 +100,32 @@ Shader "Custom/CustomShader"
 			{
 				
 				float3 N = normalize(v2f.normal);
-				float3 L = normalize(-_lightDirection);
+				float attenuation = 1.0;
+				float3 L;
+				if(_lightType == 0)
+				{
+					L = normalize(-_lightDirection);
+				} else
+				{
+					L = normalize(_lightPosition - v2f.worldPosition);
+					float distance = length(v2f.worldPosition - _lightPosition);
+					float denominator = _attenuation.x + _attenuation.y * distance + _attenuation.z * distance * distance;
+					attenuation = 1.0 / max(denominator, 0.0001);
+
+					if(_lightType == 2)
+					{
+						float theta = dot(L, -normalize(_lightDirection));
+						
+						float outer = cos(radians(_spotLightCutOff));
+						float inner = cos(radians(_spotLightInnerCutOff));
+
+						float epsilon = max(inner - outer, 0.0001);
+
+						float intensity = saturate((theta - outer) / epsilon);
+
+						attenuation *= intensity;
+					}
+				}
 				float3 V = normalize(_WorldSpaceCameraPos.xyz - v2f.worldPosition);
 				float3 H = normalize(L + V);
 				float4 albedo = SAMPLE_TEXTURE2D(_mainTex, sampler_mainTex, v2f.uv) * _tint;
@@ -102,7 +144,8 @@ Shader "Custom/CustomShader"
 				float3 specularColor = specular * _specularStrength * _lightColor.rgb;
 				
 				float3 ambient = albedo.rgb * 0.25;
-				float3 finalColor = ambient + diffuse + specularColor;
+
+				float3 finalColor = (ambient + diffuse + specularColor) * _lightIntensity * attenuation;
 				return float4(finalColor, albedo.a);	
 			}
 			ENDHLSL
