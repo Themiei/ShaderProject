@@ -21,6 +21,7 @@ Shader "Custom/CustomShaderV2"
 		_attenuation("_attenuation", Vector) = (1.0, 0.09, 0.032)
 		_spotLightCutOff("Spot Light Cut Off", Range(0, 360)) = 20.0
 		_spotLightInnerCutOff("Spot Light Inner Cut Off", Range(0, 360)) = 25.0
+		_lightRange("Light Range", Range(0.01, 100)) = 0.01
 
 	}
 	SubShader
@@ -54,6 +55,7 @@ Shader "Custom/CustomShaderV2"
 			uniform float3 _attenuation;
 			uniform float _spotLightCutOff;
 			uniform float _spotLightInnerCutOff;
+			uniform float _lightRange;
 			
 			CBUFFER_END
 
@@ -112,6 +114,9 @@ Shader "Custom/CustomShaderV2"
 					float denominator = _attenuation.x + _attenuation.y * distance + _attenuation.z * distance * distance;
 					attenuation = 1.0 / max(denominator, 0.0001);
 
+					float rangeFactor = 1.0 -smoothstep(_lightRange * 0.8, _lightRange, distance);
+					attenuation *= rangeFactor;
+					
 					if(_lightType == 2)
 					{
 						float theta = dot(L, -normalize(_lightDirection));

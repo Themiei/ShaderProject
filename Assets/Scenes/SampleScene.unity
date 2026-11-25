@@ -619,12 +619,13 @@ MonoBehaviour:
   direction: {x: 0.3538218, y: -0.89824903, z: 0.26068908}
   lightColor: {r: 1, g: 1, b: 1, a: 0}
   smoothness: 1
-  type: 0
-  intensity: 9.94
-  attenuation: {x: 0, y: 0, z: 0}
-  spotLightCutOff: 0
-  spotLightInnerCutOff: 0
+  type: 1
+  intensity: 2.69
+  attenuation: {x: 0, y: 1, z: 1}
+  spotLightCutOff: 10
+  spotLightInnerCutOff: 10
   materialFolder: Assets/Materials
+  lightRange: 5.4
   mat:
   - {fileID: 2100000, guid: eb1c3f7a5761b044dbd112d8a1ffa799, type: 2}
   - {fileID: 2100000, guid: 968809c2a9f67a64681a641b12b38637, type: 2}

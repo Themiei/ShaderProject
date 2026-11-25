@@ -42,6 +42,9 @@ public class LightObject : MonoBehaviour
     [SerializeField] private float spotLightCutOff;
     [SerializeField] private float spotLightInnerCutOff;
     [SerializeField] private string materialFolder;
+    [SerializeField]
+    [UnityEngine.Range(0.01f, 100f)]
+    private float lightRange = 5.0f;
 
     [SerializeField]
     private List<Material> mat = new();
@@ -68,9 +71,69 @@ public class LightObject : MonoBehaviour
 
     private void OnDrawGizmos()
     {
+        Vector3 position = transform.position;
+        Vector3 lightDirection = (transform.rotation * Vector3.down).normalized;
+
         Gizmos.color = Color.yellow;
-        Gizmos.DrawWireSphere(transform.position, 1);
-        Gizmos.DrawRay(transform.position, direction * 10.0f);
+        Gizmos.DrawWireSphere(position, 1);
+
+        switch (type)
+        {
+            case Type.DIRECTIONAL:
+                Gizmos.DrawRay(position, lightDirection * 5.0f);
+                break;
+            case Type.POINT:
+                Gizmos.color = Color.yellow;
+                Gizmos.DrawWireSphere(position, lightRange);
+                break;
+            case Type.SPOT:
+                DrawSpotCone(position, lightDirection, lightRange, spotLightCutOff, Color.yellow);
+                break;
+
+
+        }
+    }
+
+    private void DrawSpotCone(Vector3 position, Vector3 direction, float range, float cutOffAngle, Color color)
+    {
+        Gizmos.color = color;
+        direction.Normalize();
+
+        float radius = Mathf.Tan(cutOffAngle * Mathf.Deg2Rad) * range;
+        Vector3 endPosition = position + direction * range;
+        Vector3 right = Vector3.Cross(direction, Vector3.up);
+
+        if (right.sqrMagnitude < 0.001f)
+        {
+            right = Vector3.Cross(direction, Vector3.forward);
+        }
+
+        right.Normalize();
+
+        Vector3 up = Vector3.Cross(right, direction).normalized;
+
+        int segments = 32;
+
+        for(int i = 0; i < segments; i++)
+        {
+            float angle1 = i * Mathf.PI * 2.0f / segments;
+            float angle2 = (i + 1) * Mathf.PI * 2.0f / segments;
+
+            Vector3 point1 = endPosition + (right * Mathf.Cos(angle1) * Mathf.Sin(angle1)) * radius;
+            Vector3 point2 = endPosition + (right * Mathf.Cos(angle2) * Mathf.Sin(angle2)) * radius;
+
+            Gizmos.DrawLine(point1, point2);
+
+            if(i % 8 == 0)
+            {
+                Gizmos.DrawLine(position, point1);
+            }
+        }
+    }
+
+    private void OnValidate()
+    {
+        spotLightCutOff = Mathf.Max(spotLightCutOff, spotLightInnerCutOff);
     }
 
     private void SendToShader()
@@ -86,6 +149,7 @@ public class LightObject : MonoBehaviour
             m.SetVector("_attenuation", attenuation);
             m.SetFloat("_spotLightCutOff", spotLightCutOff);
             m.SetFloat("_spotLightInnerCutOff", spotLightInnerCutOff);
+            m.SetFloat("_lightRange", lightRange);
         }
       
     }
