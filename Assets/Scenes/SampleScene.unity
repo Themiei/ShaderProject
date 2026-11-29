@@ -620,13 +620,13 @@ MonoBehaviour:
   direction: {x: 0.3538218, y: -0.89824903, z: 0.26068908}
   lightColor: {r: 1, g: 1, b: 1, a: 0}
   smoothness: 1
-  type: 1
-  intensity: 2.69
+  type: 0
+  intensity: 2.31
   attenuation: {x: 0, y: 1, z: 1}
   spotLightCutOff: 10
   spotLightInnerCutOff: 10
   materialFolder: Assets/Materials
-  lightRange: 5.4
+  lightRange: 6.2
   mat:
   - {fileID: 2100000, guid: eb1c3f7a5761b044dbd112d8a1ffa799, type: 2}
   - {fileID: 2100000, guid: 968809c2a9f67a64681a641b12b38637, type: 2}
@@ -665,7 +665,7 @@ Transform:
   m_GameObject: {fileID: 1963500907}
   serializedVersion: 2
   m_LocalRotation: {x: -0.09699194, y: -0.18445121, z: 0.20363705, w: 0.9566097}
-  m_LocalPosition: {x: 0.44, y: 2.73, z: -0.66}
+  m_LocalPosition: {x: 0.39, y: 2.7, z: -0.68}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
