@@ -597,6 +597,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1963500909}
   - component: {fileID: 1963500908}
+  - component: {fileID: 1963500910}
   m_Layer: 0
   m_Name: Light
   m_TagString: Untagged
@@ -670,6 +671,30 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: -6.341, y: -383.254, z: 385.341}
+--- !u!114 &1963500910
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1963500907}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e51896c1facf4c94a84e372cb79ac404, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ShadowMapRenderer
+  shadowSize: 60
+  shadowDepth: 40
+  nearClip: 0.1
+  shadowCasterLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  shadowRendererIndex: 1
+  shadowMapResolution: 1024
+  shadowBias: 0.002
+  flipShadowUVY: 0
+  showDebugTexture: 1
+  showShadowGizmo: 1
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
