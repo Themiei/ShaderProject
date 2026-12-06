@@ -22,11 +22,11 @@ MonoBehaviour:
         serializedVersion: 2
         m_Bits: 4294967295
       PassNames: []
-    overrideMaterial: {fileID: 0}
+    overrideMaterial: {fileID: 2100000, guid: 42e67db14c02ac74186a977388c3bd30, type: 2}
     overrideMaterialPassIndex: 0
     overrideShader: {fileID: 4800000, guid: 82db33efaecf4e44683e5fc5ebb9642b, type: 3}
     overrideShaderPassIndex: 0
-    overrideMode: 2
+    overrideMode: 1
     overrideDepthState: 0
     depthCompareFunction: 4
     enableWrite: 1

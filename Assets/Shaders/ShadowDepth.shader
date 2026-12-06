@@ -2,9 +2,9 @@ Shader "Custom/ShadowDepth"
 {
     Properties
     {
-        _mainTexture("Albedo", 2D) = "white" {}
+        _mainTex("Albedo", 2D) = "white" {}
         _tint("Tint Color", Color) = (1,1,1,1)
-        _alphaCutOff("Alpha CutOff", Range(0, 1)) = 0.5
+        _alphaCutoff("Alpha CutOff", Range(0, 1)) = 0.5
     }
 
     SubShader
@@ -34,18 +34,21 @@ Shader "Custom/ShadowDepth"
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
-            TEXTURE2D(_mainTexture);
-            SAMPLER(sampler_mainTexture);
+            TEXTURE2D(_mainTex);
+            SAMPLER(sampler_mainTex);
+
+           
 
             CBUFFER_START(UnityPerMaterial)
-                float4 _mainTexture_ST;
+                float4 _mainTex_ST;
                 float4 _tint;
-                float _alphaCutOff;
+                float _alphaCutoff;
             CBUFFER_END
 
             float3 _shadowCameraPosition;
             float3 _shadowCameraForward;
             float4 _shadowNearFar;
+
 
 
             struct Attributes
@@ -61,22 +64,25 @@ Shader "Custom/ShadowDepth"
                 float2 uv : TEXCOORD1;
             };
 
+            
+
             Varyings Vert(Attributes input)
             {
                 Varyings output;
                 output.positionCS = TransformObjectToHClip(input.positionOS);
                 output.positionWS = TransformObjectToWorld(input.positionOS);
-                output.uv = input.uv * _mainTexture_ST.xy + _mainTexture_ST.zw;
+                output.uv = input.uv * _mainTex_ST.xy + _mainTex_ST.zw;
                 return output;
             }
 
             float4 Frag(Varyings input) : SV_TARGET
             {
-                float alpha = SAMPLE_TEXTURE2D(_mainTexture, sampler_mainTexture, input.uv).a * _tint.a;
-                clip(alpha - _alphaCutOff);
+                float alpha = SAMPLE_TEXTURE2D(_mainTex, sampler_mainTex, input.uv).a * _tint.a;
+                clip(alpha - _alphaCutoff);
                 float lightDistance = dot(input.positionWS - _shadowCameraPosition, normalize(_shadowCameraForward));
                 float depth = saturate((lightDistance - _shadowNearFar.x) / max(_shadowNearFar.y - _shadowNearFar.x, 0.0001));
                 return float4(depth, depth, depth, 1.0);
+
             }
 
             ENDHLSL

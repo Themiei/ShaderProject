@@ -68,8 +68,20 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _faceSdf:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _mainTex:
         m_Texture: {fileID: 2800000, guid: c695ec83bcc1fe548a356da29db4009e, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _normalMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _shadowLut:
+        m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - unity_Lightmaps:
@@ -85,7 +97,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints:
-    - _lightType: 0
+    - _lightType: 1
     m_Floats:
     - _AddPrecomputedVelocity: 0
     - _AlphaClip: 0
@@ -120,12 +132,25 @@ Material:
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1
     - _alphaCutoff: 0.493
-    - _lightIntensity: 2.31
-    - _lightRange: 6.2
+    - _alphaFromRed: 0
+    - _faceReceiveCastShadow: 0
+    - _faceSdfChannel: 2
+    - _faceSdfFlip: 0
+    - _faceSdfSoftness: 0.02
+    - _flipNormalGreen: 0
+    - _lightIntensity: 3.38
+    - _lightRange: 25.1
+    - _normalStrength: 1
+    - _shadowSoftness: 0.03
+    - _shadowThreshold: 0.5
     - _smoothness: 1
     - _specularStrength: 0
-    - _spotLightCutOff: 10
-    - _spotLightInnerCutOff: 10
+    - _spotLightCutOff: 100
+    - _spotLightInnerCutOff: 50
+    - _useAlphaClip: 1
+    - _useFaceSdf: 0
+    - _useNormalMap: 0
+    - _useShadowLut: 0
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _Color: {r: 1, g: 1, b: 1, a: 1}
@@ -133,8 +158,9 @@ Material:
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
     - _attenuation: {r: 0, g: 1, b: 1, a: 0}
     - _lightColor: {r: 1, g: 1, b: 1, a: 0}
-    - _lightDirection: {r: 0.3538218, g: -0.89824903, b: 0.26068908, a: 0}
-    - _lightPosition: {r: 0.39, g: 2.7, b: -0.68, a: 0}
+    - _lightDirection: {r: -0.14314038, g: -0.98958796, b: 0.015048448, a: 0}
+    - _lightPosition: {r: 0.3837, g: 1.5361, b: -1.9355, a: 0}
+    - _shadowTint: {r: 0.75, g: 0.65, b: 0.8, a: 1}
     - _tint: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

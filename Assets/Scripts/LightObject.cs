@@ -1,42 +1,17 @@
-using UnityEditor;
+
 using UnityEngine;
 using System.Collections.Generic;
-
-
-using System.IO;
-using NUnit.Framework;
 [ExecuteInEditMode]
 public class LightObject : MonoBehaviour
 {
-    [ContextMenu("Format Materials", false)]
-    void FormatMaterials()
-    {
-        var assets = AssetDatabase.FindAssetGUIDs("", new string[] { materialFolder });
-
-        mat.Clear();
-
-        foreach(GUID guid in assets)
-        {
-            string path = AssetDatabase.GUIDToAssetPath(guid);
-
-            if (Directory.Exists(path))
-                continue;
-
-            Material obj = AssetDatabase.LoadAssetAtPath<Material>(path);
-
-            if (!obj)
-                continue;
-
-            mat.Add(obj);
-        }
-    }
+    
     
 
 
     [SerializeField] Vector3 direction = new Vector3(0, -1, 0);
     [SerializeField] Color lightColor;
     [SerializeField] float smoothness;
-    [SerializeField] Type type;
+    [SerializeField] LightType type;
     [SerializeField][UnityEngine.Range(0f, 10f)] private float intensity;
     [SerializeField] private Vector3 attenuation = new Vector3(1f, 0.09f, 0.032f);
     [SerializeField] private float spotLightCutOff;
@@ -45,10 +20,27 @@ public class LightObject : MonoBehaviour
     [SerializeField]
     [UnityEngine.Range(0.01f, 100f)]
     private float lightRange = 5.0f;
-
-    [SerializeField]
-    private List<Material> mat = new();
-    public enum Type
+    public static readonly List<LightObject> All = new();
+    public Vector3 Direction => (transform.rotation * Vector3.down).normalized;
+    public Vector4 FinalColor => lightColor.linear * intensity;
+    public LightType Type => type;
+    public float LightRange => lightRange;
+    public Vector3 Attenuation => attenuation;
+    public float SpotLightCutOff => spotLightCutOff;
+    public float SpotLightInnerCutOff => spotLightInnerCutOff;
+    public int ShadowSlot
+    {
+        get
+        {
+            var smr = GetComponent<ShadowMapRenderer>();
+            if (!smr)
+                return 0;
+            if (!smr.isActiveAndEnabled)
+                return 0;
+            return smr.ShadowSlot + 1;
+        }
+    }
+    public enum LightType
     {
         DIRECTIONAL = 0,
         POINT = 1,
@@ -60,13 +52,22 @@ public class LightObject : MonoBehaviour
         
     }
 
+    void OnEnable() 
+    { 
+        if (!All.Contains(this)) 
+            All.Add(this); 
+    }
+    void OnDisable() 
+    { 
+        All.Remove(this); 
+    }
+
     // Update is called once per frame
     void Update()
     {
         direction = transform.rotation * new Vector3(0, -1, 0);
         direction = direction.normalized;
 
-        SendToShader();
     }
 
     private void OnDrawGizmos()
@@ -79,14 +80,14 @@ public class LightObject : MonoBehaviour
 
         switch (type)
         {
-            case Type.DIRECTIONAL:
+            case LightType.DIRECTIONAL:
                 Gizmos.DrawRay(position, lightDirection * 5.0f);
                 break;
-            case Type.POINT:
+            case LightType.POINT:
                 Gizmos.color = Color.yellow;
                 Gizmos.DrawWireSphere(position, lightRange);
                 break;
-            case Type.SPOT:
+            case LightType.SPOT:
                 DrawSpotCone(position, lightDirection, lightRange, spotLightCutOff, Color.yellow);
                 break;
 
@@ -136,21 +137,5 @@ public class LightObject : MonoBehaviour
         spotLightCutOff = Mathf.Max(spotLightCutOff, spotLightInnerCutOff);
     }
 
-    private void SendToShader()
-    {
-        foreach(Material m in mat)
-        {
-            m.SetVector("_lightPosition", transform.position);
-            m.SetVector("_lightDirection", direction);
-            m.SetColor("_lightColor", lightColor);
-            m.SetFloat("_smoothness", smoothness);
-            m.SetInteger("_lightType", (int)type);
-            m.SetFloat("_lightIntensity", intensity);
-            m.SetVector("_attenuation", attenuation);
-            m.SetFloat("_spotLightCutOff", spotLightCutOff);
-            m.SetFloat("_spotLightInnerCutOff", spotLightInnerCutOff);
-            m.SetFloat("_lightRange", lightRange);
-        }
-      
-    }
+    
 }

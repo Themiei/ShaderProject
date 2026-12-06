@@ -2,8 +2,24 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
+
 public class ShadowMapRenderer : MonoBehaviour
 {
+    public const int MaxShadows = 4;
+
+    [Header("Shadow Slot")]
+    [SerializeField, Range(0, MaxShadows - 1)]
+    private int shadowSlot = 0;
+    public int ShadowSlot => shadowSlot;
+
+    static readonly Matrix4x4[] shadowViews = new Matrix4x4[MaxShadows];
+    static readonly Vector4[] shadowCamPoss = new Vector4[MaxShadows];
+    static readonly Vector4[] shadowCamFwds = new Vector4[MaxShadows];
+    static readonly Vector4[] shadowNearFars = new Vector4[MaxShadows];
+    static readonly Vector4[] shadowSettingss = new Vector4[MaxShadows];
+    static readonly Vector4[] shadowTexelSizes = new Vector4[MaxShadows];
+
+
     [Header("Shadow Camera Coverage")]
 
     [SerializeField, Min(0.1f)]
@@ -24,9 +40,7 @@ public class ShadowMapRenderer : MonoBehaviour
     private int shadowRendererIndex = 0;
 
     [Header("Shadow Map")]
-
-    [SerializeField, Range(128, 4096)]
-    private int shadowMapResolution = 1024;
+    public const int ShadowResolution = 2048;
 
     [SerializeField, Range(0f, 0.02f)]
     private float shadowBias = 0.02f;
@@ -42,34 +56,100 @@ public class ShadowMapRenderer : MonoBehaviour
     [SerializeField]
     private bool showShadowGizmo = true;
 
+    public ShadowMode Mode { get => shadowMode; set => shadowMode = value; }
+
+    static RenderTexture shadowArray;
+
+    public enum ShadowMode 
+    { 
+        Hard = 0, 
+        PCF = 1, 
+        PCSS = 2 
+    }
+
+    [SerializeField] 
+    private ShadowMode shadowMode = ShadowMode.PCF;
+
+    [SerializeField, Range(1, 4)]
+    private int pcfRadius = 2;          
+
+    [SerializeField, Range(0.5f, 4f)]
+    private float pcfSpread = 1f;       
+
+    [SerializeField, Range(0f, 0.3f)]
+    private float pcssLightSize = 0.05f;    
+
+    [SerializeField, Range(2f, 32f)]
+    private float pcssSearchTexels = 12f;   
+
+    [SerializeField, Range(2f, 32f)]
+    private float pcssMaxTexels = 16f;
+    static int activeCount;
 
     private Camera lightCamera;
     private GameObject lightCameraObject;
     private RenderTexture shadowMap;
 
-    private static readonly int ShadowMapID = Shader.PropertyToID("_shadowMap");
-    private static readonly int ShadowViewID = Shader.PropertyToID("_shadowView");
-    private static readonly int ShadowSizeID = Shader.PropertyToID("_shadowSize");
-    private static readonly int ShadowFlipYID = Shader.PropertyToID("_shadowFlipY");
-    private static readonly int ShadowBiasID = Shader.PropertyToID("_shadowBias");
-    private static readonly int ShadowNearFarID = Shader.PropertyToID("_shadowNearFar");
-    private static readonly int ShadowCameraPosID = Shader.PropertyToID("_shadowCameraPosition");
-    private static readonly int ShadowCameraForwardID = Shader.PropertyToID("_shadowCameraForward");
-    private static readonly int ShadowsEnabledID = Shader.PropertyToID("_customShadowsEnabled");
+    private static readonly int CurrentCamPosID = Shader.PropertyToID("_shadowCameraPosition");
+    private static readonly int CurrentCamFwdID = Shader.PropertyToID("_shadowCameraForward");
+    private static readonly int CurrentNearFarID = Shader.PropertyToID("_shadowNearFar");
+    private static readonly int PcfRadiusID = Shader.PropertyToID("_shadowPcfRadius");
+    private static readonly int PcfSpreadID = Shader.PropertyToID("_shadowPcfSpread");
+    private static readonly int ShadowModeID = Shader.PropertyToID("_shadowMode");
+    private static readonly int PcssLightSizeID = Shader.PropertyToID("_pcssLightSize");
+    private static readonly int PcssSearchID = Shader.PropertyToID("_pcssSearchTexels");
+    private static readonly int PcssMaxID = Shader.PropertyToID("_pcssMaxTexels");
+
+    private static readonly int ShadowViewsID = Shader.PropertyToID("_shadowViews");
+    private static readonly int ShadowCamPositionsID = Shader.PropertyToID("_shadowCamPositions");
+    private static readonly int ShadowCamForwardsID = Shader.PropertyToID("_shadowCamForwards");
+    private static readonly int ShadowSettingsArrID = Shader.PropertyToID("_shadowSettingsArr");
+    private static readonly int ShadowTexelSizesID = Shader.PropertyToID("_shadowTexelSizes");
+    private static readonly int ShadowNearFarsID = Shader.PropertyToID("_shadowNearFars");
+    private static readonly int ShadowMapArrayID = Shader.PropertyToID("_shadowMapArray");
 
     void OnEnable()
     {
         CreateShadowCamera();
         UpdateShadowCamera();
+        EnsureShadowArray();
         PublishShadowData();
-
+        activeCount++;
+        RenderPipelineManager.endCameraRendering += OnEndCameraRendering;
         RenderPipelineManager.beginCameraRendering += OnBeginCameraRendering;
-        RenderPipelineManager.endCameraRendering -= OnEndCameraRendering;
+
+    }
+
+    public void OnEndCameraRendering(ScriptableRenderContext context, Camera camera)
+    {
+        if(camera == lightCamera)
+        {
+            Graphics.CopyTexture(shadowMap, 0, 0, shadowArray, shadowSlot, 0);
+        }
+
+    }
+    static void EnsureShadowArray()
+    {
+        if(shadowArray == null)
+        {
+            shadowArray = new RenderTexture(ShadowResolution, ShadowResolution, 0, RenderTextureFormat.RFloat)
+            {
+                name = "ShadowMapArray",
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp,
+                useMipMap = false,
+                autoGenerateMips = false,
+                antiAliasing = 1,
+                dimension = UnityEngine.Rendering.TextureDimension.Tex2DArray,
+                volumeDepth = MaxShadows
+            };
+            shadowArray.Create();
+        }
     }
 
     void CreateShadowCamera()
     {
-        int resolution = Mathf.Clamp(shadowMapResolution, 128, 4096);
+        int resolution = Mathf.Clamp(ShadowResolution, 128, 4096);
 
         shadowMap = new RenderTexture(resolution, resolution, 24, RenderTextureFormat.RFloat)
         {
@@ -131,20 +211,72 @@ public class ShadowMapRenderer : MonoBehaviour
 
     }
 
+    void OnDisable()
+    {
+        RenderPipelineManager.beginCameraRendering -= OnBeginCameraRendering;
+        RenderPipelineManager.endCameraRendering -= OnEndCameraRendering;
+        shadowSettingss[shadowSlot] = Vector4.zero;
+        Shader.SetGlobalVectorArray(ShadowSettingsArrID, shadowSettingss);
+
+        if (lightCameraObject != null)
+        {
+            lightCamera.targetTexture = null;
+            DestroyImmediate(lightCameraObject);
+        }
+
+        if (shadowMap != null)
+        {
+            shadowMap.Release();
+            Destroy(shadowMap);
+        }
+
+        shadowMap = null;
+        lightCameraObject = null;
+        lightCamera = null;
+
+        activeCount--;
+        if(activeCount == 0)
+        {
+            if (shadowArray != null)
+            {
+                shadowArray.Release();
+                Destroy(shadowArray);
+                shadowArray = null;
+            }
+        }
+
+
+    }
     void PublishShadowData()
     {
         if (lightCamera == null || shadowMap == null)
             return;
+        shadowViews[shadowSlot] = lightCamera.worldToCameraMatrix;
+        shadowCamPoss[shadowSlot] = lightCamera.transform.position;
+        shadowCamFwds[shadowSlot] = lightCamera.transform.forward;
+        shadowNearFars[shadowSlot] = new Vector4(lightCamera.nearClipPlane, lightCamera.farClipPlane, 0f, 0f);
+        shadowTexelSizes[shadowSlot] = new Vector4(1f / shadowMap.width, 1f / shadowMap.height, shadowMap.width, shadowMap.height);
+        shadowSettingss[shadowSlot] = new Vector4(Mathf.Max(shadowSize, 0.1f), shadowBias, flipShadowUVY ? 1f : 0f, 1f);
 
-        Shader.SetGlobalTexture(ShadowMapID, shadowMap);
-        Shader.SetGlobalMatrix(ShadowViewID, lightCamera.worldToCameraMatrix);
-        Shader.SetGlobalFloat(ShadowSizeID, Mathf.Max(shadowSize, 0.1f));
-        Shader.SetGlobalFloat(ShadowFlipYID, flipShadowUVY ? 1f : 0f);
-        Shader.SetGlobalFloat(ShadowBiasID, shadowBias);
+        Shader.SetGlobalMatrixArray(ShadowViewsID, shadowViews);
+        Shader.SetGlobalVectorArray(ShadowCamPositionsID, shadowCamPoss);
+        Shader.SetGlobalVectorArray(ShadowCamForwardsID, shadowCamFwds);
+        Shader.SetGlobalVectorArray(ShadowNearFarsID, shadowNearFars);
+        Shader.SetGlobalVectorArray(ShadowSettingsArrID, shadowSettingss);
+        Shader.SetGlobalVectorArray(ShadowTexelSizesID, shadowTexelSizes);
+        Shader.SetGlobalTexture(ShadowMapArrayID, shadowArray);
 
-        Shader.SetGlobalVector(ShadowNearFarID, new Vector4(lightCamera.nearClipPlane, lightCamera.farClipPlane, 0f, 0f));
-        Shader.SetGlobalVector(ShadowCameraPosID, lightCamera.transform.forward);
-        Shader.SetGlobalVector(ShadowCameraForwardID, lightCamera.transform.forward);
+
+
+        if (shadowSlot == 0)
+        {
+            Shader.SetGlobalFloat(PcfRadiusID, pcfRadius);
+            Shader.SetGlobalFloat(PcfSpreadID, pcfSpread);
+            Shader.SetGlobalFloat(ShadowModeID, (float)shadowMode);
+            Shader.SetGlobalFloat(PcssLightSizeID, pcssLightSize);
+            Shader.SetGlobalFloat(PcssSearchID, pcssSearchTexels);
+            Shader.SetGlobalFloat(PcssMaxID, pcssMaxTexels);
+        }
     }
 
     void LateUpdate()
@@ -161,31 +293,24 @@ public class ShadowMapRenderer : MonoBehaviour
         if (lightCamera == null)
             return;
 
-        if(camera == lightCamera)
+        if (camera == lightCamera)
         {
             UpdateShadowCamera();
-            PublishShadowData();
-            Shader.SetGlobalFloat(ShadowsEnabledID, 0f);
+            
+            Shader.SetGlobalVector(CurrentCamPosID, lightCamera.transform.position);
+            Shader.SetGlobalVector(CurrentCamFwdID, lightCamera.transform.forward);
+            Shader.SetGlobalVector(CurrentNearFarID, new Vector4(lightCamera.nearClipPlane, lightCamera.farClipPlane, 0f, 0f));
         }
-        else
-        {
-            PublishShadowData();
-        }
+        PublishShadowData();
     }
 
-    void OnEndCameraRendering(ScriptableRenderContext context, Camera camera)
-    {
-        if(camera == lightCamera)
-        {
-            Shader.SetGlobalFloat(ShadowsEnabledID, 1f);
-        }
-    }
+    
 
     void OnGUI()
     {
         if(showDebugTexture && shadowMap != null)
         {
-            GUI.DrawTexture(new Rect(10, 10, 25, 256), shadowMap, ScaleMode.ScaleToFit, false);
+            GUI.DrawTexture(new Rect(10 + shadowSlot * 266, 10, 256, 256), shadowMap, ScaleMode.ScaleToFit, false);
         }
     }
 }
