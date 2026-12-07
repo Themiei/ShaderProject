@@ -416,9 +416,9 @@ Shader "Custom/CustomShaderV2"
 						float3 headRight = normalize(_headRight);
 						float3 headUp = normalize(cross(headFwd, headRight));
 
-
-						float3 Lflat = L - headUp * dot(L, headUp);
-						Lflat = (dot(Lflat, Lflat) > 1e-5) ? normalize(Lflat) : headFwd;
+						float3 LflatRaw = L - headUp * dot(L, headUp);
+						float horizLen = length(LflatRaw);
+						float3 Lflat = horizLen > 1e-4 ? LflatRaw / horizLen : headFwd;
 
 						float FdotL = dot(headFwd, Lflat);
 						float RdotL = dot(headRight, Lflat);
@@ -436,6 +436,11 @@ Shader "Custom/CustomShaderV2"
 
 						float threshold = acos(clamp(FdotL, -1.0, 1.0)) / PI;  
 						float faceLit = smoothstep(threshold - _faceSdfSoftness, threshold + _faceSdfSoftness, sdf);
+						
+						//if (i == 2) return float4(headFwd * 0.5 + 0.5, 1);
+
+						float sdfWeight = smoothstep(0.1, 0.5, horizLen);
+						faceLit = lerp(1.0, faceLit, sdfWeight);
 
 						litMask = (_faceReceiveCastShadow > 0.5) ? faceLit * castShadow : faceLit;
 					}
