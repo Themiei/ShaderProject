@@ -45,25 +45,26 @@ Shader "Custom/CustomShaderV2"
 		[ToggleUI] _faceReceiveCastShadow("Face Receives Cast Shadow", Float) = 0
 		[Enum(R, 0, G, 1, B, 2, RG Average, 3)] _faceSdfChannel("SDF Channel", Float) = 2
 
+		[Header(Rim Light)]
+		_rimColor("Rim Color", Color) = (1,1,1,1)
+		_rimWidth("Rim Width", Range(0, 1)) = 0.3
+		_rimSoftness("Rim Softness", Range(0.001, 0.5)) = 0.02
+		_rimStrength("Rim Strength", Range(0, 2)) = 1
 
+		[Header(Outline)]
+		_outlineColor("Outline Color", Color) = (0,0,0,1)
+		_outlineWidth("Outline Width", Range(0, 0.05)) = 0.005
 
 	}
 	SubShader
 	{
+		
 		Tags{"RenderPipeline" = "UniversalPipeline" "Queue" = "Geometry" "RenderType" = "Opaque"}
 		Blend [_SrcBlend] [_DstBlend]
 		ZWrite [_ZWrite]
 		Cull [_Cull]
-		Pass
-		{
-			HLSLPROGRAM
-
+		HLSLINCLUDE
 			#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-
-
-			#pragma vertex MyVertexShader
-			#pragma fragment MyFragmentShader
-
 			CBUFFER_START(UnityPerMaterial)
 			
 			uniform float _alphaCutoff;
@@ -92,13 +93,35 @@ Shader "Custom/CustomShaderV2"
 			uniform float _faceReceiveCastShadow;
 
 			uniform float _faceSdfChannel;
+
+			uniform float4 _rimColor;
+			uniform float _rimWidth;
+			uniform float _rimSoftness;
+			uniform float _rimStrength;
+
+			uniform float4 _outlineColor;
+			uniform float _outlineWidth;
 			
 			CBUFFER_END
 
-
-
 			TEXTURE2D(_mainTex);
 			SAMPLER(sampler_mainTex);
+
+			float2 TransformUV(float2 uv, float4 st)
+			{
+				return uv * st.xy + st.zw;
+			}
+		ENDHLSL
+		Pass
+		{
+			Tags { "LightMode" = "UniversalForward" }
+			HLSLPROGRAM
+
+
+			#pragma vertex MyVertexShader
+			#pragma fragment MyFragmentShader
+
+
 
 			TEXTURE2D(_shadowLut);
 			SAMPLER(sampler_shadowLut);
@@ -155,10 +178,6 @@ Shader "Custom/CustomShaderV2"
 				float4 tangent : TEXCOORD2; 
 			};
 
-			float2 TransformUV(float2 uv, float4 st)
-			{
-				return uv * st.xy + st.zw;
-			}
 
 			vertex2Fragment MyVertexShader(vertexData vd)
 			{
@@ -371,8 +390,11 @@ Shader "Custom/CustomShaderV2"
 				float4 texSample = SAMPLE_TEXTURE2D(_mainTex, sampler_mainTex, v2f.uv);
 				float4 albedo = texSample * _tint;
 				float3 V = normalize(_WorldSpaceCameraPos.xyz - v2f.worldPosition);
-
-
+				 
+				float rimThreshold = 1.0 - _rimWidth;
+				float NdotV = saturate(dot(N, V));
+				float rimRaw = 1.0 - NdotV;
+				float rim = smoothstep(rimThreshold - _rimSoftness, rimThreshold + _rimSoftness, rimRaw);
 				
 
 				if (_alphaFromRed > 0.5)
@@ -410,6 +432,7 @@ Shader "Custom/CustomShaderV2"
 					float selfShadowMask = smoothstep(_shadowThreshold - _shadowSoftness, _shadowThreshold + _shadowSoftness, halfLambert);
 					float litMask = selfShadowMask * castShadow; 
 
+
 					if (_useFaceSdf > 0.5)
 					{
 						float3 headFwd = normalize(_headForward);
@@ -437,7 +460,6 @@ Shader "Custom/CustomShaderV2"
 						float threshold = acos(clamp(FdotL, -1.0, 1.0)) / PI;  
 						float faceLit = smoothstep(threshold - _faceSdfSoftness, threshold + _faceSdfSoftness, sdf);
 						
-						//if (i == 2) return float4(headFwd * 0.5 + 0.5, 1);
 
 						float sdfWeight = smoothstep(0.1, 0.5, horizLen);
 						faceLit = lerp(1.0, faceLit, sdfWeight);
@@ -445,7 +467,7 @@ Shader "Custom/CustomShaderV2"
 						litMask = (_faceReceiveCastShadow > 0.5) ? faceLit * castShadow : faceLit;
 					}
 
-					
+					float3 rimColor = rim * litMask * _rimColor.rgb * _rimStrength * lightColor;
 
 					float3 baseColor = lerp(shadowColor, litColor, litMask) * lightColor;
 					float3 specularColor = specular * _specularStrength * lightColor * litMask;
@@ -456,12 +478,66 @@ Shader "Custom/CustomShaderV2"
 					    finalColor += litColor * litMask * lightColor * attenuation;
 
 					finalColor += specularColor * attenuation;
+					finalColor += rimColor * attenuation;
 				}
 
 				
 				return float4(finalColor, albedo.a);
 			}
 			ENDHLSL
+		}
+
+		Pass
+		{
+		    Name "Outline"
+		    Cull Front
+		    ZWrite On
+		    Blend One Zero
+		
+		    HLSLPROGRAM
+		        #pragma vertex OutlineVertex
+				#pragma fragment OutlineFragment
+
+				struct outlineInput {
+					float4 position : POSITION;
+					float3 normal : NORMAL;
+					float2 uv : TEXCOORD0;
+				};
+
+				struct outlineOutput {
+					float4 position : SV_POSITION;
+					float2 uv : TEXCOORD0;
+				};
+
+				outlineOutput OutlineVertex(outlineInput input){
+					float3 positionWS = TransformObjectToWorld(input.position.xyz);
+					float3 normalWS = TransformObjectToWorldNormal(input.normal);
+
+					positionWS += normalWS * _outlineWidth;
+
+					outlineOutput o;
+					o.position = TransformWorldToHClip(positionWS);
+					o.uv = TransformUV(input.uv, _mainTex_ST);
+					return o;
+				}
+
+				float4 OutlineFragment(outlineOutput input) : SV_TARGET {
+				clip(_outlineWidth - 0.00001);
+				float4 texSample = SAMPLE_TEXTURE2D(_mainTex, sampler_mainTex, input.uv);
+				float alpha = texSample.a * _tint.a;
+				if (_alphaFromRed > 0.5)
+				{
+					alpha = texSample.r * _tint.a;
+				}
+				if (_useAlphaClip > 0.5)
+				{
+					clip(alpha - _alphaCutoff);
+				}
+
+					return _outlineColor;
+				}
+
+		    ENDHLSL
 		}
 	}
 }

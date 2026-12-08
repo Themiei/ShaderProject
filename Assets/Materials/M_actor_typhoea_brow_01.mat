@@ -156,6 +156,10 @@ Material:
     - _lightIntensity: 3.38
     - _lightRange: 25.1
     - _normalStrength: 1
+    - _outlineWidth: 0
+    - _rimSoftness: 0.02
+    - _rimStrength: 1
+    - _rimWidth: 0.3
     - _shadowSoftness: 0.03
     - _shadowThreshold: 0.5
     - _smoothness: 1
@@ -175,6 +179,8 @@ Material:
     - _lightColor: {r: 1, g: 1, b: 1, a: 0}
     - _lightDirection: {r: -0.14314038, g: -0.98958796, b: 0.015048448, a: 0}
     - _lightPosition: {r: 0.3837, g: 1.5361, b: -1.9355, a: 0}
+    - _outlineColor: {r: 0, g: 0, b: 0, a: 1}
+    - _rimColor: {r: 1, g: 1, b: 1, a: 1}
     - _shadowTint: {r: 0.75, g: 0.65, b: 0.8, a: 1}
     - _tint: {r: 0.9063317, g: 0.9063317, b: 0.9063317, a: 1}
   m_BuildTextureStacks: []
