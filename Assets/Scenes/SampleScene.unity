@@ -661,7 +661,7 @@ MonoBehaviour:
   lightColor: {r: 1, g: 1, b: 1, a: 0}
   smoothness: 0
   type: 0
-  intensity: 3.17
+  intensity: 1
   attenuation: {x: 1, y: 0.09, z: 0.032}
   spotLightCutOff: 0
   spotLightInnerCutOff: 0
